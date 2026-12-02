@@ -175,13 +175,19 @@ func LogStartCommand(fullCommand string) {
 	commandName := os.Args[1]
 	LogInfo(fmt.Sprintf("started %s", commandName), false)
 	LogInfof(false, "full command: %s", redactApiCreds(fullCommand))
-	if viper.GetString("target_pce") != "" {
-		LogInfo(fmt.Sprintf("using %s pce - %s", viper.GetString("target_pce"), viper.GetString(viper.GetString("target_pce")+".pce_version")), false)
-	} else {
-		if viper.GetString("default_pce_name") != "" {
-			LogInfo(fmt.Sprintf("using default pce - %s - %s", viper.GetString("default_pce_name"), viper.GetString(viper.GetString("default_pce_name")+".pce_version")), false)
-		}
+	if pceName := viper.GetString("target_pce"); pceName != "" {
+		LogInfo(fmt.Sprintf("using %s pce%s", pceName, pceVersionSuffix(pceName)), false)
+	} else if pceName := viper.GetString("default_pce_name"); pceName != "" {
+		LogInfo(fmt.Sprintf("using default pce - %s%s", pceName, pceVersionSuffix(pceName)), false)
 	}
+}
+
+// pceVersionSuffix returns " - <version>" if a version is stored for the pce, otherwise an empty string
+func pceVersionSuffix(pceName string) string {
+	if version := viper.GetString(pceName + ".pce_version"); version != "" {
+		return " - " + version
+	}
+	return ""
 }
 
 // LogEndCommand is used at the end of each command
