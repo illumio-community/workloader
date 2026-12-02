@@ -37,63 +37,65 @@ jobs:
 
       # Builds the Windows version resource with go-winres (pure Go, no mingw/apt needed).
       # The _windows_amd64 suffix limits this resource object to the Windows amd64 build.
-      - name: Generate version_windows_amd64.syso
-        run: |
-          VERSION=$(cat version)
-          # Windows numeric version fields need four integers (e.g. 12.2.0.0)
-          IFS=. read -r V_MAJOR V_MINOR V_PATCH <<< "${VERSION%%[-+]*}"
-          WIN_VERSION="${V_MAJOR:-0}.${V_MINOR:-0}.${V_PATCH:-0}.0"
-          cat <<EOF > winres.json
-          {
-            "RT_VERSION": {
-              "#1": {
-                "0000": {
-                  "fixed": {
-                    "file_version": "$WIN_VERSION",
-                    "product_version": "$WIN_VERSION"
-                  },
-                  "info": {
-                    "0409": {
-                      "FileDescription": "Workloader is an open-source CLI tool that leverages the Illumio API to manage resources and automate common tasks.",
-                      "InternalName": "workloader",
-                      "OriginalFilename": "workloader.exe",
-                      "ProductName": "Workloader",
-                      "FileVersion": "$VERSION",
-                      "ProductVersion": "$VERSION"
+      - parallel: 
+        - name: Generate version_windows_amd64.syso
+          run: |
+            VERSION=$(cat version)
+            # Windows numeric version fields need four integers (e.g. 12.2.0.0)
+            IFS=. read -r V_MAJOR V_MINOR V_PATCH <<< "${VERSION%%[-+]*}"
+            WIN_VERSION="${V_MAJOR:-0}.${V_MINOR:-0}.${V_PATCH:-0}.0"
+            cat <<EOF > winres.json
+            {
+              "RT_VERSION": {
+                "#1": {
+                  "0000": {
+                    "fixed": {
+                      "file_version": "$WIN_VERSION",
+                      "product_version": "$WIN_VERSION"
+                    },
+                    "info": {
+                      "0409": {
+                        "FileDescription": "Workloader is an open-source CLI tool that leverages the Illumio API to manage resources and automate common tasks.",
+                        "InternalName": "workloader",
+                        "OriginalFilename": "workloader.exe",
+                        "ProductName": "Workloader",
+                        "FileVersion": "$VERSION",
+                        "ProductVersion": "$VERSION"
+                      }
                     }
                   }
                 }
               }
             }
-          }
-          EOF
-          go run github.com/tc-hib/go-winres@v0.3.3 make --in winres.json --arch amd64 --out version
-          echo "Generated version_windows_amd64.syso with version $VERSION ($WIN_VERSION)"
+            EOF
+            go run github.com/tc-hib/go-winres@v0.3.3 make --in winres.json --arch amd64 --out version
+            echo "Generated version_windows_amd64.syso with version $VERSION ($WIN_VERSION)"
 
-      - name: Get workloader version
-        id: get_version
-        run: |
-          echo "version=$(cat version)" >> $GITHUB_OUTPUT
-          echo "commit=$(git rev-list -1 HEAD)" >> $GITHUB_OUTPUT
+        - name: Get workloader version
+          id: get_version
+          run: |
+            echo "version=$(cat version)" >> $GITHUB_OUTPUT
+            echo "commit=$(git rev-list -1 HEAD)" >> $GITHUB_OUTPUT
 
-      - name: Make output directories
-        run: |
-          mkdir windows-v${{ steps.get_version.outputs.version }} mac_amd64-v${{ steps.get_version.outputs.version }} mac_arm64-v${{ steps.get_version.outputs.version }} linux_amd64-v${{ steps.get_version.outputs.version }} linux_arm-v${{ steps.get_version.outputs.version }}
+        - name: Make output directories
+          run: |
+            mkdir windows-v${{ steps.get_version.outputs.version }} mac_amd64-v${{ steps.get_version.outputs.version }} mac_arm64-v${{ steps.get_version.outputs.version }} linux_amd64-v${{ steps.get_version.outputs.version }} linux_arm-v${{ steps.get_version.outputs.version }}
 
-      - name: Build Windows executable
-        run: GOOS=windows go build -ldflags "-X github.com/brian1917/workloader/utils.Version=${{ steps.get_version.outputs.version }} -X github.com/brian1917/workloader/utils.Commit=${{ steps.get_version.outputs.commit }}" -o ./windows-v${{ steps.get_version.outputs.version }}/workloader.exe
+      - parallel:
+        - name: Build Windows executable
+          run: GOOS=windows go build -ldflags "-X github.com/brian1917/workloader/utils.Version=${{ steps.get_version.outputs.version }} -X github.com/brian1917/workloader/utils.Commit=${{ steps.get_version.outputs.commit }}" -o ./windows-v${{ steps.get_version.outputs.version }}/workloader.exe
 
-      - name: Build Mac Intel (amd64) executable
-        run: GOOS=darwin GOARCH=amd64 CGO_ENABLED=0 go build -ldflags "-X github.com/brian1917/workloader/utils.Version=${{ steps.get_version.outputs.version }} -X github.com/brian1917/workloader/utils.Commit=${{ steps.get_version.outputs.commit }}" -o ./mac_amd64-v${{ steps.get_version.outputs.version }}/workloader
+        - name: Build Mac Intel (amd64) executable
+          run: GOOS=darwin GOARCH=amd64 CGO_ENABLED=0 go build -ldflags "-X github.com/brian1917/workloader/utils.Version=${{ steps.get_version.outputs.version }} -X github.com/brian1917/workloader/utils.Commit=${{ steps.get_version.outputs.commit }}" -o ./mac_amd64-v${{ steps.get_version.outputs.version }}/workloader
 
-      - name: Build Mac Apple Silicon (arm64) executable
-        run: GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go build -ldflags "-X github.com/brian1917/workloader/utils.Version=${{ steps.get_version.outputs.version }} -X github.com/brian1917/workloader/utils.Commit=${{ steps.get_version.outputs.commit }}" -o ./mac_arm64-v${{ steps.get_version.outputs.version }}/workloader
+        - name: Build Mac Apple Silicon (arm64) executable
+          run: GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go build -ldflags "-X github.com/brian1917/workloader/utils.Version=${{ steps.get_version.outputs.version }} -X github.com/brian1917/workloader/utils.Commit=${{ steps.get_version.outputs.commit }}" -o ./mac_arm64-v${{ steps.get_version.outputs.version }}/workloader
 
-      - name: Build Linux amd64 executable
-        run: GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -ldflags "-X github.com/brian1917/workloader/utils.Version=${{ steps.get_version.outputs.version }} -X github.com/brian1917/workloader/utils.Commit=${{ steps.get_version.outputs.commit }}" -o ./linux_amd64-v${{ steps.get_version.outputs.version }}/workloader
+        - name: Build Linux amd64 executable
+          run: GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -ldflags "-X github.com/brian1917/workloader/utils.Version=${{ steps.get_version.outputs.version }} -X github.com/brian1917/workloader/utils.Commit=${{ steps.get_version.outputs.commit }}" -o ./linux_amd64-v${{ steps.get_version.outputs.version }}/workloader
 
-      - name: Build Linux ARM executable
-        run: GOOS=linux GOARCH=arm CGO_ENABLED=0 go build -ldflags "-X github.com/brian1917/workloader/utils.Version=${{ steps.get_version.outputs.version }} -X github.com/brian1917/workloader/utils.Commit=${{ steps.get_version.outputs.commit }}" -o ./linux_arm-v${{ steps.get_version.outputs.version }}/workloader
+        - name: Build Linux ARM executable
+          run: GOOS=linux GOARCH=arm CGO_ENABLED=0 go build -ldflags "-X github.com/brian1917/workloader/utils.Version=${{ steps.get_version.outputs.version }} -X github.com/brian1917/workloader/utils.Commit=${{ steps.get_version.outputs.commit }}" -o ./linux_arm-v${{ steps.get_version.outputs.version }}/workloader
 
       - name: Generate SHA256 checksums
         run: |
