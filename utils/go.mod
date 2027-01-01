@@ -1,6 +1,6 @@
 module github.com/brian1917/workloader/utils
 
-go 1.18
+go 1.25.0
 
 require (
 	github.com/brian1917/illumioapi v1.85.0
@@ -25,7 +25,7 @@ require (
 	github.com/stretchr/testify v1.8.2 // indirect
 	github.com/subosito/gotenv v1.4.2 // indirect
 	golang.org/x/sys v0.7.0 // indirect
-	golang.org/x/text v0.7.0 // indirect
+	golang.org/x/text v0.39.0 // indirect
 	gonum.org/v1/gonum v0.12.0 // indirect
 	gopkg.in/ini.v1 v1.67.0 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
